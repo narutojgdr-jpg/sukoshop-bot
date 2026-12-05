@@ -418,6 +418,8 @@ bot.on('callback_query', async (query) => {
       // store preferred lang if wanted later
       return bot.sendMessage(chatId, `Language set to ${newLang}. Restart /start to see.`);
     }
+
+    if (data === 'products' || data === 'buy') {
       const text = db.products.length === 0 ? t(lang, 'no_products') : t(lang, 'products_btn');
       return bot.editMessageText(text, {
         chat_id: chatId, message_id: msgId,
