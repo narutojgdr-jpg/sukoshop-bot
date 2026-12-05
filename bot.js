@@ -303,16 +303,23 @@ function mainMenu(lang, isAdm, userId) {
 }
 
 function welcomeText(lang, from) {
-  const u = getUser(from.id);
-  const name = from.first_name || from.username || 'User';
-  const username = from.username ? `@${from.username}` : '-';
-  return t(lang, 'welcome_full', {
-    name,
-    username,
-    id: from.id,
-    balance: u.balance.toFixed(2),
-    spent: u.totalSpent.toFixed(2)
-  });
+  try {
+    const u = getUser(from.id);
+    const name = from.first_name || from.username || 'User';
+    const username = from.username ? `@${from.username}` : '-';
+    const balance = Number(u.balance || 0).toFixed(2);
+    const spent = Number(u.totalSpent || 0).toFixed(2);
+    return t(lang, 'welcome_full', {
+      name,
+      username,
+      id: from.id,
+      balance,
+      spent
+    });
+  } catch (e) {
+    console.error('welcomeText error:', e.message);
+    return 'Welcome!';
+  }
 }
 
 function productsKeyboard(lang) {
@@ -367,16 +374,19 @@ app.post(`/webhook/${token}`, (req, res) => {
 
 bot.onText(/\/start/, async (msg) => {
   try {
-    const lang = msg.from.language_code;
+    const lang = msg.from.language_code || 'en';
     const text = welcomeText(lang, msg.from);
+    console.log('Sending start to', msg.from.id, 'text length:', text.length);
     await bot.sendMessage(msg.chat.id, text, {
       parse_mode: 'HTML',
-      reply_markup: mainMenu(lang, isAdmin(msg.from.id), msg.from.id)
+      reply_markup: mainMenu(lang, isAdmin(msg.from.id))
     });
-    console.log('Start sent to', msg.from.id);
+    console.log('Start sent OK');
   } catch (e) {
     console.error('Start error:', e.message);
-    bot.sendMessage(msg.chat.id, 'Welcome!').catch(() => {});
+    bot.sendMessage(msg.chat.id, 'Welcome to SukoShop!', {
+      reply_markup: mainMenu(msg.from.language_code || 'en', isAdmin(msg.from.id))
+    }).catch(() => {});
   }
 });
 
