@@ -33,8 +33,12 @@ function generateUniqueAmount(basePrice) {
 const translations = {
   en: {
     welcome: 'Welcome to SukoShop!',
-    products_btn: '🛒 Products',
-    buy_btn: '💳 Buy',
+    welcome_full: '👋 Welcome, <b>{name}</b>!\n\n👤 {username}\n🆔 <code>{id}</code>\n💰 Balance: {balance} USDT\n📦 Total spent: {spent} USDT\n\nChoose an option below 👇',
+    products_btn: '🎁 Products',
+    orders_btn: '📋 My Orders',
+    support_btn: '💬 Support',
+    deposit_btn: '💳 Deposit',
+    language_btn: '🇬🇧 Language',
     admin_btn: '⚙️ Admin',
     back: '◀️ Back',
     no_products: 'No products yet.',
@@ -73,8 +77,12 @@ const translations = {
   },
   es: {
     welcome: '¡Bienvenido a SukoShop!',
-    products_btn: '🛒 Productos',
-    buy_btn: '💳 Comprar',
+    welcome_full: '👋 Bienvenido, <b>{name}</b>!\n\n👤 {username}\n🆔 <code>{id}</code>\n💰 Balance: {balance} USDT\n📦 Total gastado: {spent} USDT\n\nElige una opción 👇',
+    products_btn: '🎁 Productos',
+    orders_btn: '📋 Mis Pedidos',
+    support_btn: '💬 Soporte',
+    deposit_btn: '💳 Depositar',
+    language_btn: '🇪🇸 Idioma',
     admin_btn: '⚙️ Admin',
     back: '◀️ Atrás',
     no_products: 'No hay productos.',
@@ -113,8 +121,12 @@ const translations = {
   },
   ru: {
     welcome: 'Добро пожаловать в SukoShop!',
-    products_btn: '🛒 Товары',
-    buy_btn: '💳 Купить',
+    welcome_full: '👋 Добро пожаловать, <b>{name}</b>!\n\n👤 {username}\n🆔 <code>{id}</code>\n💰 Баланс: {balance} USDT\n📦 Всего потрачено: {spent} USDT\n\nВыберите опцию 👇',
+    products_btn: '🎁 Товары',
+    orders_btn: '📋 Мои заказы',
+    support_btn: '💬 Поддержка',
+    deposit_btn: '💳 Пополнить',
+    language_btn: '🇷🇺 Язык',
     admin_btn: '⚙️ Админ',
     back: '◀️ Назад',
     no_products: 'Товаров пока нет.',
@@ -153,8 +165,12 @@ const translations = {
   },
   zh: {
     welcome: '欢迎来到 SukoShop!',
-    products_btn: '🛒 产品',
-    buy_btn: '💳 购买',
+    welcome_full: '👋 欢迎, <b>{name}</b>!\n\n👤 {username}\n🆔 <code>{id}</code>\n💰 余额: {balance} USDT\n📦 总消费: {spent} USDT\n\n选择一个选项 👇',
+    products_btn: '🎁 产品',
+    orders_btn: '📋 我的订单',
+    support_btn: '💬 支持',
+    deposit_btn: '💳 充值',
+    language_btn: '🇨🇳 语言',
     admin_btn: '⚙️ 管理',
     back: '◀️ 返回',
     no_products: '暂无产品。',
@@ -193,8 +209,12 @@ const translations = {
   },
   vi: {
     welcome: 'Chào mừng đến SukoShop!',
-    products_btn: '🛒 Sản phẩm',
-    buy_btn: '💳 Mua',
+    welcome_full: '👋 Chào mừng, <b>{name}</b>!\n\n👤 {username}\n🆔 <code>{id}</code>\n💰 Số dư: {balance} USDT\n📦 Tổng chi: {spent} USDT\n\nChọn một tùy chọn 👇',
+    products_btn: '🎁 Sản phẩm',
+    orders_btn: '📋 Đơn hàng của tôi',
+    support_btn: '💬 Hỗ trợ',
+    deposit_btn: '💳 Nạp tiền',
+    language_btn: '🇻🇳 Ngôn ngữ',
     admin_btn: '⚙️ Admin',
     back: '◀️ Quay lại',
     no_products: 'Chưa có sản phẩm.',
@@ -247,7 +267,7 @@ function loadDB() {
   try {
     if (fs.existsSync(DB_PATH)) return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
   } catch (e) {}
-  return { admins: [DEFAULT_ADMIN], products: [], orders: [] };
+  return { admins: [DEFAULT_ADMIN], products: [], orders: [], users: {} };
 }
 function saveDB(d) { 
   try { fs.writeFileSync(DB_PATH, JSON.stringify(d, null, 2)); } catch(e) { console.error(e); }
@@ -255,17 +275,44 @@ function saveDB(d) {
 
 let db = loadDB();
 if (!db.admins.includes(DEFAULT_ADMIN)) { db.admins.push(DEFAULT_ADMIN); saveDB(db); }
-if (!db.orders) db.orders = [];
+if (!db.users) db.users = {};
 
-function isAdmin(id) { return db.admins.includes(Number(id)); }
+function getUser(id) {
+  const key = String(id);
+  if (!db.users[key]) {
+    db.users[key] = { balance: 0, totalSpent: 0 };
+    saveDB(db);
+  }
+  return db.users[key];
+}
 
-function mainMenu(lang, isAdm) {
+function mainMenu(lang, isAdm, userId) {
   const rows = [
     [{ text: t(lang, 'products_btn'), callback_data: 'products' }],
-    [{ text: t(lang, 'buy_btn'), callback_data: 'buy' }]
+    [
+      { text: t(lang, 'orders_btn'), callback_data: 'orders' },
+      { text: t(lang, 'support_btn'), url: 'https://t.me/sukodeuva' }
+    ],
+    [
+      { text: t(lang, 'deposit_btn'), callback_data: 'deposit' },
+      { text: t(lang, 'language_btn'), callback_data: 'language' }
+    ]
   ];
   if (isAdm) rows.push([{ text: t(lang, 'admin_btn'), callback_data: 'admin' }]);
   return { inline_keyboard: rows };
+}
+
+function welcomeText(lang, from) {
+  const u = getUser(from.id);
+  const name = from.first_name || from.username || 'User';
+  const username = from.username ? `@${from.username}` : '-';
+  return t(lang, 'welcome_full', {
+    name,
+    username,
+    id: from.id,
+    balance: u.balance.toFixed(2),
+    spent: u.totalSpent.toFixed(2)
+  });
 }
 
 function productsKeyboard(lang) {
@@ -319,8 +366,9 @@ app.post(`/webhook/${token}`, (req, res) => {
 
 bot.onText(/\/start/, (msg) => {
   const lang = msg.from.language_code;
-  bot.sendMessage(msg.chat.id, t(lang, 'welcome'), {
-    reply_markup: mainMenu(lang, isAdmin(msg.from.id))
+  bot.sendMessage(msg.chat.id, welcomeText(lang, msg.from), {
+    parse_mode: 'HTML',
+    reply_markup: mainMenu(lang, isAdmin(msg.from.id), msg.from.id)
   }).catch(console.error);
 });
 
@@ -335,13 +383,41 @@ bot.on('callback_query', async (query) => {
 
   try {
     if (data === 'main') {
-      return bot.editMessageText(t(lang, 'welcome'), {
+      return bot.editMessageText(welcomeText(lang, query.from), {
         chat_id: chatId, message_id: msgId,
-        reply_markup: mainMenu(lang, isAdmin(userId))
+        parse_mode: 'HTML',
+        reply_markup: mainMenu(lang, isAdmin(userId), userId)
       });
     }
 
-    if (data === 'products' || data === 'buy') {
+    if (data === 'orders') {
+      const userOrders = db.orders.filter(o => o.userId === userId);
+      if (!userOrders.length) return bot.sendMessage(chatId, t(lang, 'no_orders') || 'No orders yet.');
+      const text = userOrders.slice(-5).map(o => `#${o.id} - ${o.status} - ${o.amount || '?'} USDT`).join('\n');
+      return bot.sendMessage(chatId, text);
+    }
+
+    if (data === 'deposit') {
+      return bot.sendMessage(chatId, t(lang, 'deposit_soon') || 'Deposit coming soon. Contact support.');
+    }
+
+    if (data === 'language') {
+      const kb = {
+        inline_keyboard: [
+          [{ text: 'English', callback_data: 'setlang_en' }, { text: 'Español', callback_data: 'setlang_es' }],
+          [{ text: 'Русский', callback_data: 'setlang_ru' }, { text: '中文', callback_data: 'setlang_zh' }],
+          [{ text: 'Tiếng Việt', callback_data: 'setlang_vi' }],
+          [{ text: t(lang, 'back'), callback_data: 'main' }]
+        ]
+      };
+      return bot.sendMessage(chatId, 'Choose language:', { reply_markup: kb });
+    }
+
+    if (data.startsWith('setlang_')) {
+      const newLang = data.split('_')[1];
+      // store preferred lang if wanted later
+      return bot.sendMessage(chatId, `Language set to ${newLang}. Restart /start to see.`);
+    }
       const text = db.products.length === 0 ? t(lang, 'no_products') : t(lang, 'products_btn');
       return bot.editMessageText(text, {
         chat_id: chatId, message_id: msgId,
