@@ -360,16 +360,24 @@ function productSelectKeyboard(prefix, lang) {
 const userState = {};
 
 app.post(`/webhook/${token}`, (req, res) => {
+  console.log('Webhook received');
   bot.processUpdate(req.body);
   res.sendStatus(200);
 });
 
-bot.onText(/\/start/, (msg) => {
-  const lang = msg.from.language_code;
-  bot.sendMessage(msg.chat.id, welcomeText(lang, msg.from), {
-    parse_mode: 'HTML',
-    reply_markup: mainMenu(lang, isAdmin(msg.from.id), msg.from.id)
-  }).catch(console.error);
+bot.onText(/\/start/, async (msg) => {
+  try {
+    const lang = msg.from.language_code;
+    const text = welcomeText(lang, msg.from);
+    await bot.sendMessage(msg.chat.id, text, {
+      parse_mode: 'HTML',
+      reply_markup: mainMenu(lang, isAdmin(msg.from.id), msg.from.id)
+    });
+    console.log('Start sent to', msg.from.id);
+  } catch (e) {
+    console.error('Start error:', e.message);
+    bot.sendMessage(msg.chat.id, 'Welcome!').catch(() => {});
+  }
 });
 
 bot.on('callback_query', async (query) => {
@@ -722,7 +730,11 @@ app.listen(PORT, () => console.log(`Bot on ${PORT}`));
 
 if (process.env.RENDER_EXTERNAL_URL) {
   const webhookUrl = `${process.env.RENDER_EXTERNAL_URL}/webhook/${token}`;
-  bot.setWebHook(webhookUrl).then(() => console.log('Webhook set to ' + webhookUrl)).catch(console.error);
+  setTimeout(() => {
+    bot.setWebHook(webhookUrl)
+      .then(() => console.log('Webhook set to ' + webhookUrl))
+      .catch(err => console.error('Webhook error:', err.message));
+  }, 3000);
 } else {
-  console.log('No RENDER_EXTERNAL_URL, webhook not set (use polling for local)');
+  console.log('No RENDER_EXTERNAL_URL, webhook not set');
 }
