@@ -366,10 +366,27 @@ function productSelectKeyboard(prefix, lang) {
 
 const userState = {};
 
+app.get('/', (req, res) => res.send('SukoShop bot online'));
+app.get('/health', (req, res) => res.send('ok'));
+
 app.post(`/webhook/${token}`, (req, res) => {
-  console.log('Webhook received');
+  console.log('Webhook hit');
   bot.processUpdate(req.body);
   res.sendStatus(200);
+});
+
+app.listen(PORT, () => {
+  console.log(`Bot listening on ${PORT}`);
+  if (process.env.RENDER_EXTERNAL_URL) {
+    const webhookUrl = `${process.env.RENDER_EXTERNAL_URL}/webhook/${token}`;
+    setTimeout(() => {
+      bot.setWebHook(webhookUrl)
+        .then(() => console.log('Webhook OK:', webhookUrl))
+        .catch(err => console.error('setWebHook failed:', err.message));
+    }, 5000);
+  } else {
+    console.log('RENDER_EXTERNAL_URL not set');
+  }
 });
 
 bot.onText(/\/start/, async (msg) => {
@@ -736,15 +753,4 @@ bot.on('message', async (msg) => {
   }
 });
 
-app.listen(PORT, () => console.log(`Bot on ${PORT}`));
-
-if (process.env.RENDER_EXTERNAL_URL) {
-  const webhookUrl = `${process.env.RENDER_EXTERNAL_URL}/webhook/${token}`;
-  setTimeout(() => {
-    bot.setWebHook(webhookUrl)
-      .then(() => console.log('Webhook set to ' + webhookUrl))
-      .catch(err => console.error('Webhook error:', err.message));
-  }, 3000);
-} else {
-  console.log('No RENDER_EXTERNAL_URL, webhook not set');
-}
+// server starts above
